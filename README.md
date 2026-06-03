@@ -29,6 +29,7 @@ pip install -r requirements.txt
 3. Укажи:
 - `BOT_TOKEN`
 - `ADMIN_IDS` — Telegram ID админа, можно несколько через запятую
+- `PAYMENT_BANK_NUMBER` — номер карты или счета, который бот покажет пользователю перед оплатой
 - `REJECTED_MESSAGE` — текст при отказе
 
 4. Запусти бота:

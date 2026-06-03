@@ -30,6 +30,7 @@ async def handle_start(message: Message, state: FSMContext) -> None:
     await state.clear()
     await message.answer(
         "Привет! Этот бот принимает заявки на турнир.\n\n"
+        f"Оплата на номер банка: <code>{settings.payment_bank_number}</code>\n\n"
         "Нажми /apply, чтобы отправить анкету."
     )
 
@@ -55,7 +56,10 @@ async def handle_apply(message: Message, state: FSMContext) -> None:
         return
 
     await state.set_state(ApplicationForm.waiting_brawl_nick)
-    await message.answer("Отправь свой ник в Brawl Stars.")
+    await message.answer(
+        f"Оплата на номер банка: <code>{settings.payment_bank_number}</code>\n\n"
+        "После оплаты отправь свой ник в Brawl Stars."
+    )
 
 
 @router.message(ApplicationForm.waiting_brawl_nick)
