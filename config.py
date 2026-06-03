@@ -23,7 +23,6 @@ def _parse_admin_ids(raw_value: str) -> list[int]:
 class Settings:
     bot_token: str
     admin_ids: list[int]
-    approved_message: str
     rejected_message: str
     db_path: str
 
@@ -31,13 +30,6 @@ class Settings:
 def load_settings() -> Settings:
     bot_token = os.getenv("BOT_TOKEN", "").strip()
     admin_ids_raw = os.getenv("ADMIN_IDS", "").strip()
-    approved_message = os.getenv(
-        "APPROVED_MESSAGE",
-        (
-            "Заявка одобрена. Вот ссылка на участие в турнире:\n"
-            "https://example.com"
-        ),
-    ).strip()
     rejected_message = os.getenv(
         "REJECTED_MESSAGE",
         "Заявка отклонена. Если это ошибка, свяжись с админом.",
@@ -50,7 +42,6 @@ def load_settings() -> Settings:
     return Settings(
         bot_token=bot_token,
         admin_ids=_parse_admin_ids(admin_ids_raw) if admin_ids_raw else [],
-        approved_message=approved_message,
         rejected_message=rejected_message,
         db_path=db_path,
     )

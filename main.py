@@ -13,7 +13,7 @@ from aiogram.types import CallbackQuery, Message
 from config import Settings, load_settings
 from db import Database
 from keyboards import admin_review_keyboard
-from states import ApplicationForm
+from states import AdminReviewForm, ApplicationForm
 
 
 router = Router()
@@ -121,7 +121,7 @@ async def handle_payment_photo(message: Message, state: FSMContext, bot: Bot) ->
 
 
 @router.callback_query(F.data.startswith("approve:"))
-async def handle_approve(callback: CallbackQuery, bot: Bot) -> None:
+async def handle_approve(callback: CallbackQuery, state: FSMContext) -> None:
     if not is_admin(callback.from_user.id):
         await callback.answer("Нет доступа", show_alert=True)
         return
@@ -136,13 +136,56 @@ async def handle_approve(callback: CallbackQuery, bot: Bot) -> None:
         await callback.answer("Эта заявка уже обработана", show_alert=True)
         return
 
-    db.update_status(application_id, "approved")
-    await bot.send_message(application.user_id, settings.approved_message)
-    await callback.message.edit_reply_markup(reply_markup=None)
+    await state.set_state(AdminReviewForm.waiting_approval_message)
+    await state.update_data(application_id=application_id)
     await callback.message.answer(
-        f"Заявка #{application_id} принята админом {callback.from_user.full_name}."
+        "Отправь ссылку или текст, который бот должен переслать пользователю после одобрения."
     )
-    await callback.answer("Заявка принята")
+    await callback.answer("Жду ссылку или текст для пользователя")
+
+
+@router.message(AdminReviewForm.waiting_approval_message)
+async def handle_admin_approval_message(
+    message: Message,
+    state: FSMContext,
+    bot: Bot,
+) -> None:
+    if not is_admin(message.from_user.id):
+        await state.clear()
+        await message.answer("Нет доступа")
+        return
+
+    if not message.text:
+        await message.answer("Нужен текст или ссылка. Отправь сообщением.")
+        return
+
+    data = await state.get_data()
+    application_id = data.get("application_id")
+    if not application_id:
+        await state.clear()
+        await message.answer("Не удалось найти заявку. Попробуй принять ее еще раз.")
+        return
+
+    application = db.get_application(application_id)
+    if not application:
+        await state.clear()
+        await message.answer("Заявка не найдена.")
+        return
+
+    if application.status != "pending":
+        await state.clear()
+        await message.answer("Эта заявка уже обработана.")
+        return
+
+    db.update_status(application_id, "approved")
+    await bot.send_message(
+        application.user_id,
+        f"Заявка одобрена.\n\n{message.text}",
+    )
+    await message.answer(
+        f"Заявка #{application_id} принята. Сообщение пользователю отправлено."
+    )
+    await state.clear()
 
 
 @router.callback_query(F.data.startswith("reject:"))
